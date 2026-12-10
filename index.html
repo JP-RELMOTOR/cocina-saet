@@ -76,7 +76,7 @@
   body.dark .pill{background:#222c39;}
   body.dark .thu-row{background:#222c39;border-color:#33404f;}
   body.dark .thu-row .thu-d,body.dark .bosshead,body.dark .fld label,body.dark .tcrew .encline{color:var(--ink);}
-  body.dark .od-cant li,body.dark .desc,body.dark .about,body.dark .md-cong,body.dark .md-ens,body.dark .thu-row .thu-m{color:#aab4c2;}
+  body.dark .md-ul,body.dark .od-cant li,body.dark .desc,body.dark .about,body.dark .md-cong,body.dark .md-ens,body.dark .thu-row .thu-m{color:#aab4c2;}
   body.dark .reclinkbtn:active,body.dark .vol.on{background:#10241a;}
 
   /* Chips filter */
@@ -539,12 +539,13 @@
     <div class="vhead"><h2>📅 Menús del mes</h2><p>Calendario completo de almuerzos · todos los días</p></div>
     <input class="search" id="menuSearch" placeholder="🔎 Buscar plato, ensalada o fecha…" oninput="renderMenus()">
     <div id="menusList"></div>
+    <div id="menuBreakfastSource" class="hidden"></div>
     <p class="about">Fuente oficial: <a href="https://sites.google.com/view/residencia-saet/inicio" target="_blank" rel="noopener" class="srclink">Residencia SAET ↗</a><br>Toca el enlace para validar la información en el sitio oficial.</p>
   </div>
 
   <!-- ===================== DESAYUNO ===================== -->
   <div id="view-desayuno" class="view">
-    <div class="vhead"><h2>🥐 Desayuno de mañana</h2><p>Lo que hay que adelantar hoy para el desayuno del día siguiente</p></div>
+    <div class="vhead"><h2>🥐 Desayuno de mañana</h2><p>Preparación del jueves para el desayuno del viernes · 26 personas</p></div>
     <div class="menu">
       <div class="mh"><h3>☕ Menú de desayuno</h3><span class="rename hidden" id="brkEdit" onclick="editBrkMenu()" style="color:var(--brand);font-weight:700;font-size:12.5px;cursor:pointer">Editar ✏️</span></div>
       <div id="brkMenu"></div>
@@ -552,7 +553,7 @@
     <div class="vsub">✅ Adelantar para mañana</div>
     <div id="brkList"></div>
     <button class="addtask hidden" id="addBrkBtn" style="margin-top:4px" onclick="addBrk()">＋ Agregar tarea de desayuno</button>
-    <p class="about">Fuente oficial: <a href="https://sites.google.com/view/residencia-saet/inicio" target="_blank" rel="noopener" class="srclink">Residencia SAET ↗</a><br>Toca el enlace para validar la información en el sitio oficial.</p>
+    <div id="fridayBreakfastSource"></div>
   </div>
 
   <!-- ===================== MÁS ===================== -->
@@ -1056,6 +1057,7 @@
 <script src="config.js"></script>
 <script src="recetas-data.js"></script>
 <script src="team.js"></script>
+<script src="desayuno.js"></script>
 <script>
 /* ---------- estado ---------- */
 const DEFAULT={
@@ -1102,18 +1104,6 @@ const DEFAULT={
     {label:'Jueves 10 de septiembre de 2026',dish:'Pescado a la plancha con puré',ens:'Tomate en gajos / Brócoli',cant:'50 porciones de reineta, 3 cabezas de ajo, 2 paq. de mantequilla de 250 gr, 3 cebollas, 3 pimentones rojos, 1 lt de aceite de maravilla, 10 kg de papas, 1 paq. de perejil. Ensaladas: 4 kg de tomates, 5 brócolis medianos, 2 kg de limones.'},
   ],
 };
-/* desayuno fijo de todos los viernes (se adelanta el jueves) */
-const BRK_MENU={base:'Mantequilla, Mermelada, Agua caliente, Café de grano, Té, Avena, Cereal.',
-  items:['48 huevos revueltos (divididos en 2 mesas y media)','20 yogur (divididos en 2 mesas y media)','1 leche líquida (dividida en 3 jarritas, una por mesa)','20 frutas (divididas en 2 mesas y media)','🍞 30 rebanadas de pan integral (2½ mesas)','🍞 5 unidades de pan blanco (2½ mesas)']};
-const BRK_TASKS=[
-  {id:'b1',text:'48 huevos revueltos (2½ mesas)',done:false},
-  {id:'b2',text:'20 yogur (2½ mesas)',done:false},
-  {id:'b3',text:'1 leche líquida (3 jarritas, 1 por mesa)',done:false},
-  {id:'b4',text:'20 frutas (2½ mesas)',done:false},
-  {id:'b5',text:'Pan: 30 rebanadas integral + 5 pan blanco (2½ mesas)',done:false},
-  {id:'b6',text:'☕ Dejar cafetera lista (250 g café, máx. 40 tazas, junto a la amasadora)',done:false},
-  {id:'b7',text:'🥐 Dejar insumos del desayuno en bandejas exclusivas en el refrigerador',done:false},
-];
 /* calendario completo de almuerzos (EER clase 38) */
 const SEED_DAYS=[
 {wd:'miércoles',dt:'15 jul',cong:'Lo Fontecilla - Batuco',dish:'Carne al jugo con pastelera de choclo',ens:'Chilena / betarraga cocida'},
@@ -1280,17 +1270,6 @@ const ONCE_CAL=[
   {wd:'sábado',dt:'27 jun',menus:['Pan aliado con jamón/queso','Consomé']},
   {wd:'domingo',dt:'28 jun',menus:['Graduación 🎓']},
 ];
-/* Desayuno fijo por día de la semana (del sitio) */
-const DESAYUNO_BASE='Mantequilla, mermelada, miel, agua caliente, café de grano, té, avena y cereal (sáb/dom sin miel).';
-const DESAYUNO_CAL=[
-  {wd:'Lunes',items:['48 huevos revueltos','20 yogures · 1 leche (3 jarritas) · 20 frutas','Pan integral y blanco (12 y 2 por mesa; 6 y 1 en media)']},
-  {wd:'Martes',items:['2 quesillos (mesa) / 1 (media)','18 láminas de salame (mesa) / 10 (media)','20 yogures · 1 leche · 20 frutas · pan variado']},
-  {wd:'Miércoles',items:['48 huevos revueltos','20 yogures · 1 leche · 20 frutas','Pan integral y blanco']},
-  {wd:'Jueves',items:['12 láminas de jamón (mesa) / 6 (media)','14 paltas (½ por persona)','20 yogures · 1 leche · 20 frutas · pan variado']},
-  {wd:'Viernes',items:['48 huevos revueltos','20 yogures · 1 leche (3 jarritas) · 20 frutas','Pan integral y blanco (igual que lunes y miércoles)']},
-  {wd:'Sábado',items:['42 medialunas (1,5 por persona)','13 paltas (½ por persona)','20 yogures · 1 leche · 20 frutas · pan variado']},
-  {wd:'Domingo',items:['12 láminas de queso + 12 de jamón (mesa) / 6 c/u (media)','20 yogures · 1 leche · 20 frutas · pan variado']},
-];
 let state, admin=false, filter='todos', currentView='hoy', menuCat='alm', selOnce=null;
 const KEY='cocina_saet_v4';
 const ASSIGN_RECOVERY_KEY=KEY+'_assign_recovery';
@@ -1352,19 +1331,6 @@ function migrate(){
     }
     state.migV=5;changed=true;
   }
-  if(!(state.migV>=6)){
-    // pan del desayuno: mostrar el total directo (2½ mesas) en vez de la regla por mesa
-    if(Array.isArray(state.brkTasks)){
-      const b5=state.brkTasks.find(t=>t.id==='b5');
-      if(b5)b5.text='Pan: 30 rebanadas integral + 5 pan blanco (2½ mesas)';
-    }
-    if(state.brkMenu&&Array.isArray(state.brkMenu.items)){
-      state.brkMenu.items=state.brkMenu.items.filter(x=>!/pan (integral|blanco)|media mesa/i.test(x));
-      if(!state.brkMenu.items.some(x=>/30 rebanadas/.test(x)))
-        state.brkMenu.items.push('🍞 30 rebanadas de pan integral (2½ mesas)','🍞 5 unidades de pan blanco (2½ mesas)');
-    }
-    state.migV=6;changed=true;
-  }
   if(!(state.migV>=7)){
     // fijar el orden por defecto de las rutinas de la mañana
     const order=['fx_almuerzo','fx_ensalada','fx_mant','fx_herv','fx_desay','fx_comedor'];
@@ -1384,6 +1350,7 @@ function migrate(){
     if(lbl){state.assign[lbl]=state.assign[lbl]||{};(state.tasks||[]).forEach(t=>{if(t.who&&t.who.length&&!state.assign[lbl][t.id])state.assign[lbl][t.id]=t.who.slice();});}
     state.migV=8;changed=true;
   }
+  if(!(state.migV>=9)){CocinaDesayuno.migrate(state);state.migV=9;changed=true;}
   if(CocinaTeam.migrate(state,parseLabelDate))changed=true;
   return changed;
 }
@@ -1593,8 +1560,8 @@ function load(){try{const s=localStorage.getItem(KEY);state=s?JSON.parse(s):stru
   fillCong(state.days);
   if(!Array.isArray(state.onceDays))state.onceDays=structuredClone(SEED_ONCE);
   if(state.selOnce===undefined)state.selOnce=null;
-  if(!state.brkMenu||Array.isArray(state.brkMenu)||typeof state.brkMenu!=='object')state.brkMenu=structuredClone(BRK_MENU);
-  if(!Array.isArray(state.brkTasks))state.brkTasks=structuredClone(BRK_TASKS);
+  if(!state.brkMenu||Array.isArray(state.brkMenu)||typeof state.brkMenu!=='object')state.brkMenu=structuredClone(CocinaDesayuno.friday);
+  if(!Array.isArray(state.brkTasks))state.brkTasks=structuredClone(CocinaDesayuno.tasks);
   if(!state.crewOverride||typeof state.crewOverride!=='object'||Array.isArray(state.crewOverride))state.crewOverride={};
   if(!state.shopChk||typeof state.shopChk!=='object'||Array.isArray(state.shopChk))state.shopChk={};
   if(!state.assign||typeof state.assign!=='object'||Array.isArray(state.assign))state.assign={};
@@ -2531,8 +2498,9 @@ function renderMenus(scrollHere){
   const _todayWd=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][_now.getDay()];
   let body='';
   if(menuCat==='des'){
-    body=`<div class="mday"><div class="md-top"><span class="md-date">☕ Base diaria</span></div><div class="md-ens">${esc(DESAYUNO_BASE)}</div></div>`
-      + DESAYUNO_CAL.filter(d=>!q||(d.wd+' '+d.items.join(' ')).toLowerCase().includes(q)).map(d=>{const fri=d.wd==='Viernes';const here=d.wd===_todayWd;
+    body=`<div class="mday"><div class="md-top"><span class="md-date">☕ Base diaria para 26 personas</span></div><div class="md-ens">${esc(CocinaDesayuno.base)}</div></div>
+      <div class="mday"><div class="md-top"><span class="md-date">Distribución del pan</span></div><ul class="md-ul">${CocinaDesayuno.bread.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`
+      + CocinaDesayuno.week.filter(d=>!q||(d.wd+' '+d.items.join(' ')).toLowerCase().includes(q)).map(d=>{const fri=d.wd==='Viernes';const here=d.wd===_todayWd;
         return `<div ${here?'id="menuHere" ':''}class="mday${fri?' thu':''}"><div class="md-top"><span class="md-date">${esc(d.wd)}</span>${fri?'<span class="md-badge">SE ADELANTA EL JUEVES</span>':''}</div><ul class="md-ul">${d.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`;}).join('');
   } else if(menuCat==='once'){
     const f=onceCalendar().filter(o=>!q||((o.menus.join(' ')+' '+o.dt+' '+o.wd).toLowerCase().includes(q)));
@@ -2560,6 +2528,8 @@ function renderMenus(scrollHere){
         <div class="md-dish">${esc(dish)} <span class="md-x">ⓘ</span></div>${ens?`<div class="md-ens">🥗 ${esc(ens)}</div>`:''}${d.cong?`<div class="md-cong">📍 aporta: ${esc(d.cong)}</div>`:''}</div>`;}).join('');
   }
   document.getElementById('menusList').innerHTML=toggle+body;
+  document.getElementById('menuBreakfastSource').classList.toggle('hidden',menuCat!=='des');
+  document.querySelector('#view-menus > .about').classList.toggle('hidden',menuCat==='des');
   if(scrollHere){const el=document.getElementById('menuHere');if(el)setTimeout(()=>{try{el.scrollIntoView({block:'center'});}catch(e){}},60);}
 }
 
@@ -2624,10 +2594,13 @@ function openInterTurnos(){
     <div class="btns" style="margin-top:16px"><button class="btn ghost" onclick="closeModal()">Cerrar</button></div>`);
 }
 /* ---- vista Desayuno ---- */
+const breakfastLinks=`<p class="about"><button type="button" class="btn ghost" onclick="zoomImg('img/menu-desayuno-26.png')">Ver pauta original</button><br><a class="srclink" href="${CocinaDesayuno.source}" target="_blank" rel="noopener">Menú oficial de la Residencia SAET ↗</a></p>`;
+document.getElementById('menuBreakfastSource').innerHTML=breakfastLinks;
+document.getElementById('fridayBreakfastSource').innerHTML=breakfastLinks;
 function renderBrk(){
   const m=state.brkMenu||{base:'',items:[]};
   document.getElementById('brkMenu').innerHTML=`<div class="ml"><span class="tag" style="background:#fef3c7;color:#92400e">VIERNES</span><p><b>Base:</b> ${esc(m.base||'')}</p></div>`
-    +(m.items&&m.items.length?`<ul style="margin:9px 0 0 18px;padding:0;font-size:13px;color:#334155;line-height:1.7">${m.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`:'');
+    +(m.items&&m.items.length?`<ul class="md-ul">${m.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`:'');
   document.getElementById('brkEdit').classList.toggle('hidden',!admin);
   document.getElementById('addBrkBtn').classList.toggle('hidden',!admin);
   const l=document.getElementById('brkList');
@@ -2772,7 +2745,7 @@ function checkMenusUpdated(){
 /* aviso cuando el VIGILANTE del robot detecta que el sitio actualizó páginas de
    instrucciones (pautas, encargado, montaje, desayuno). Los menús/equipos ya se
    avisan con checkMenusUpdated; aquí solo el contenido informativo. */
-const SITE_PAGE_VIEWS={'Encargado de turno':'pautas','Pautas generales':'pautas','Pautas clave':'pautas','Montaje':'montaje','Desayuno':'desayuno'};
+const SITE_PAGE_VIEWS={'Encargado de turno':'pautas','Pautas generales':'pautas','Pautas clave':'pautas','Montaje':'montaje','Desayuno':'desayuno','Menú de desayuno':'desayuno'};
 function checkSiteUpdated(){
   const mods=state.pageMods||{};
   const watched={};Object.keys(SITE_PAGE_VIEWS).forEach(k=>{if(mods[k])watched[k]=mods[k];});

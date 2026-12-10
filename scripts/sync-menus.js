@@ -426,6 +426,7 @@ const WATCH_PAGES = {
   'Pautas clave':        SITE_BASE + '/pautas-clave',
   'Montaje':             SITE_BASE + '/montaje',
   'Desayuno':            SITE_BASE + '/desayuno',
+  'Menú de desayuno':    SITE_BASE + '/desayuno/men%C3%BA-desayuno',
 };
 function pageLastMod(html){
   const cut = Date.now() - 5*60*1000;   // descarta timestamps del render actual
